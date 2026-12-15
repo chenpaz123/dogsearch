@@ -14,11 +14,10 @@ app.use(
     origin: "*",
   })
 );
-app.use(
-  express.json({
-    type: ["application/json", "text/plain", "multipart/form-data"],
-  })
-);
+const jsonTypes = ["application/json", "text/plain", "multipart/form-data"];
+// Only the image routes take big bodies (a data URL of a 4 MB image is ~5.4 MB); parsed here first, the global parser skips them.
+app.use(["/visitordata", "/ocr"], express.json({ type: jsonTypes, limit: "6mb" }));
+app.use(express.json({ type: jsonTypes }));
 
 app.use(express.urlencoded({ extended: true }));
 // Local dev only: Vercel ignores express.static and serves public/ from its CDN.

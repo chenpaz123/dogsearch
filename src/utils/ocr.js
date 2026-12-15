@@ -84,8 +84,10 @@ const ocrFilesMissing = () => {
 const MAX_CONCURRENT_OCR = 3;
 let running = 0;
 const waiting = [];
+const MAX_WAITING_OCR = 10; // each queued upload holds its image (MBs) in memory
 const withOcrSlot = async (fn) => {
   if (running >= MAX_CONCURRENT_OCR) {
+    if (waiting.length >= MAX_WAITING_OCR) return "An error occurred: OCR busy, try again";
     await new Promise((resolve) => waiting.push(resolve)); // the finishing call hands us its slot
   } else {
     running++;
@@ -110,7 +112,12 @@ const readTextNow = async (imgfile, oem, psm) => {
   }
   // A fresh worker per call: a terminated worker can't be reused, which is
   // what the old hand-patched node_modules/tesseract.js/src/createWorker.js hid.
-  const worker = createWorker({ cachePath: LANG_DIR, cacheMethod: "readOnly" });
+  // errorHandler: without it tesseract throws inside its worker message handler (uncaught, can kill the instance); with it the failure rejects the awaited call below.
+  const worker = createWorker({
+    cachePath: LANG_DIR,
+    cacheMethod: "readOnly",
+    errorHandler: (e) => console.error("tesseract worker error:", e),
+  });
 
   try {
     await worker.load();
@@ -138,4 +145,4 @@ const readTextNow = async (imgfile, oem, psm) => {
   }
 };
 
-module.exports = { extractDates, extractChip, extractResult, ReadText, withOcrSlot, MAX_CONCURRENT_OCR };
+module.exports = { extractDates, extractChip, extractResult, ReadText, withOcrSlot, MAX_CONCURRENT_OCR, MAX_WAITING_OCR };
