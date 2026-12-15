@@ -10,7 +10,12 @@ const onFormSubmit = async () => {
   console.log(document.getElementById("show-list").value);
   var show = document.getElementById("show-list").value;
   var chipnum = document.getElementById("chipnum").value;
-  var brucelladate = document.getElementById("brucelladate").value;
+  const brucelladate = checkTypedDate(document.getElementById("brucelladate").value);
+  if (!brucelladate) {
+    hideLoadingModal();
+    showLoadingModal("תאריך בדיקת ברוצלה לא תקין. הקלידו בפורמט DD/MM/YYYY");
+    return;
+  }
   const file = document.getElementById("file").files[0];
   let image;
   try {
@@ -22,16 +27,25 @@ const onFormSubmit = async () => {
     showLoadingModal(file ? "לא הצלחנו לקרוא את התמונה. שמרו אותה כ-JPG ונסו שוב" : "אין תמונה");
     return;
   }
-  await sendData(show, chipnum, fixdate(brucelladate), image);
+  await sendData(show, chipnum, brucelladate, image);
 };
 document.getElementById("button1").addEventListener("click", onFormSubmit);
 
-function fixdate(date) {
-  const [year, month, day] = date.split("-");
-  date = `${day}/${month}/${year}`;
-  console.log(date);
-  return date;
+// Returns "DD/MM/YYYY" for a real calendar date (31/02 is refused), else null. The server expects exactly this format.
+function checkTypedDate(text) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const [, dd, mm, yyyy] = m;
+  const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
+  const real = d.getFullYear() === Number(yyyy) && d.getMonth() === Number(mm) - 1 && d.getDate() === Number(dd);
+  return real ? `${dd}/${mm}/${yyyy}` : null;
 }
+
+// Types the slashes for the user: "26042022" -> "26/04/2022".
+document.getElementById("brucelladate").addEventListener("input", (event) => {
+  const digits = event.target.value.replace(/\D/g, "").slice(0, 8);
+  event.target.value = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("/");
+});
 
 const sendData = async (show, chipnum, brucelladate, image) => {
   const showdate = extractDate(show);
