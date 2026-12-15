@@ -17,6 +17,7 @@ app.use(
 app.use(
   express.json({
     type: ["application/json", "text/plain", "multipart/form-data"],
+    limit: "6mb", // a data URL of a 4 MB image is ~5.4 MB
   })
 );
 
